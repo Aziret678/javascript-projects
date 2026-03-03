@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPU Admin Panel</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header class="header">
+        <h1>Панель управления видеокартами</h1>
+    </header>
+
+    <main class="container">
+
+        <!-- Создание -->
+        <section class="box create-section">
+            <h2>Добавить новую модель</h2>
+
+            <form id="createForm">
+                <div class="field">
+                    <input id="titleInput" type="text" placeholder="Введите название видеокарты" required>
+                </div>
+
+                <div class="field">
+                    <textarea id="bodyInput" rows="3" placeholder="Краткое описание" required></textarea>
+                </div>
+
+                <button type="submit">Создать</button>
+                <div id="status" class="status"></div>
+            </form>
+        </section>
+
+        <!-- Поиск и загрузка -->
+        <section class="box control-section">
+            <div class="controls">
+                <input id="searchInput" type="text" placeholder="Поиск по названию...">
+
+                <button id="reloadBtn" type="button">
+          Обновить список
+        </button>
+            </div>
+        </section>
+
+        <!-- Состояния -->
+        <section id="loader" class="box" hidden>
+            <p>Загрузка данных...</p>
+        </section>
+
+        <section id="error" class="box error" hidden>
+            <p>⚠ Ошибка при получении данных</p>
+        </section>
+
+        <!-- Карточки -->
+        <section id="cards" class="cards"></section>
+
+    </main>
+
+    <script src="script.js"></script>
+</body>
+
+</html>

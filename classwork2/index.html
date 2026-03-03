@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <title>JS Lesson 2: Events Master</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            padding: 30px;
+            background: #f4f4f9;
+        }
+        
+        .container {
+            display: flex;
+            gap: 50px;
+        }
+        
+        .task-list {
+            list-style: none;
+            padding: 0;
+            width: 300px;
+        }
+        
+        .task-item {
+            background: white;
+            margin-bottom: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+        }
+        
+        .task-item.completed {
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+        
+        .delete-btn {
+            background: #ff4d4d;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        
+        .delete-btn span {
+            pointer-events: none;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 50px);
+            gap: 5px;
+        }
+        
+        .box {
+            width: 50px;
+            height: 50px;
+            background: #ddd;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        
+        .box.active {
+            background: #4caf50;
+            transform: scale(1.1);
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Занятие 2: Делегирование и События</h1>
+
+    <div class="container">
+        <!-- Список задач -->
+        <div>
+            <form id="task-form" class="get-task">
+                <input type="text" id="get-task" placeholder="Введите задачу..." required>
+                <button type="submit" id="add-task-btn">Добавить</button>
+            </form>
+
+            <div style="margin: 15px 0;">
+                <input type="text" id="search-input" placeholder="Поиск по задачам...">
+            </div>
+
+            <div style="margin: 10px 0; min-height: 24px; color: #555;">
+                Предпросмотр: <span id="live-preview"></span>
+            </div>
+
+            <h3>Список задач</h3>
+            <ul id="task-parent" class="task-list">
+                <li class="task-item">
+                    <span id="todolist">Выучить основы JavaScript</span><button class="delete-btn"><span>Удалить</span></button></li>
+                <li class="task-item"><span>Прочитать про замыкания</span><button class="delete-btn"><span>Удалить</span></button></li>
+                <li class="task-item"><span>Разобраться с this</span><button class="delete-btn"><span>Удалить</span></button></li>
+                <li class="task-item"><span>Купить молоко</span><button class="delete-btn"><span>Удалить</span></button></li>
+                <li class="task-item"><span>Сходить в зал</span><button class="delete-btn"><span>Удалить</span></button></li>
+                <li class="task-item"><span>Написать TODO-лист</span><button class="delete-btn"><span>Удалить</span></button></li>
+                <li class="task-item"><span>Изучить делегирование событий</span><button class="delete-btn"><span>Удалить</span></button></li>
+                <li class="task-item"><span>Практика с addEvent Listener</span><button class="delete-btn"><span>Удалить</span></button></li>
+                <li class="task-item"><span>Сделать домашку по JS</span><button class="delete-btn"><span>Удалить</span></button></li>
+                <li class="task-item"><span>Выспаться наконец</span><button class="delete-btn"><span>Удалить</span></button></li>
+            </ul>
+        </div>
+
+        <!-- Сетка -->
+        <div>
+            <h3>Сетка (Всплытие)</h3>
+            <div id="grid-container" class="grid">
+                <div class="box"></div>
+                <div class="box"></div>
+                <div class="box"></div>
+                <div class="box"></div>
+                <div class="box"></div>
+                <div class="box"></div>
+                <div class="box"></div>
+                <div class="box"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const taskForm = document.querySelector('#task-form');
+        const taskInput = document.querySelector('#get-task');
+        const searchInput = document.querySelector('#search-input');
+        const livePreview = document.querySelector('#live-preview');
+        const taskParent = document.querySelector('#task-parent');
+
+        taskInput.addEventListener('input', function() {
+            livePreview.textContent = taskInput.value.trim() || '(пусто)';
+        });
+
+        taskForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const text = taskInput.value.trim();
+            if (text === '') return;
+
+            const newTask = createTaskElement(text);
+            taskParent.appendChild(newTask);
+
+            taskInput.value = '';
+            livePreview.textContent = '';
+            filterTasks();
+        });
+
+        function createTaskElement(text) {
+            const li = document.createElement('li');
+            li.className = 'task-item';
+
+            const span = document.createElement('span');
+            span.textContent = text;
+            span.style.cursor = 'pointer';
+
+            const btn = document.createElement('button');
+            btn.className = 'delete-btn';
+            btn.innerHTML = '<span>Удалить</span>';
+
+            li.appendChild(span);
+            li.appendChild(btn);
+
+            return li;
+        }
+
+        taskParent.addEventListener('click', function(e) {
+            const deleteBtn = e.target.closest('.delete-btn');
+            if (deleteBtn) {
+                deleteBtn.closest('.task-item').remove();
+                filterTasks();
+                return;
+            }
+        });
+
+        taskParent.addEventListener('dblclick', function(e) {
+            const span = e.target.closest('span');
+            if (!span) return;
+            if (span.parentElement.classList.contains('completed')) return;
+
+            startEditing(span);
+        });
+
+        function startEditing(span) {
+            const oldText = span.textContent;
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = oldText;
+            input.style.width = '80%';
+
+            span.replaceWith(input);
+            input.focus();
+            input.select();
+
+            function save() {
+                const newSpan = document.createElement('span');
+                newSpan.textContent = input.value.trim() || oldText;
+                input.replaceWith(newSpan);
+                filterTasks();
+            }
+
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') save();
+                if (e.key === 'Escape') {
+                    const newSpan = document.createElement('span');
+                    newSpan.textContent = oldText;
+                    input.replaceWith(newSpan);
+                }
+            });
+
+            input.addEventListener('blur', save);
+        }
+
+        function filterTasks() {
+            const query = searchInput.value.toLowerCase().trim();
+
+            Array.from(taskParent.children).forEach(function(item) {
+                const taskText = item.querySelector('span');
+                if (!taskText) return;
+
+                const text = taskText.textContent.toLowerCase();
+
+                if (query === '' || text.includes(query)) {
+                    item.style.display = '';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+
+        searchInput.addEventListener('input', filterTasks);
+
+        const grid = document.querySelector('#grid-container');
+        grid.addEventListener('click', function(e) {
+            if (!e.target.classList.contains('box')) return;
+
+            grid.querySelectorAll('.box').forEach(function(box) {
+                box.classList.remove('active');
+            });
+
+            e.target.classList.add('active');
+        });
+
+        document.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+            alert('Правый клик отключен');
+        });
+    </script>
+
+</body>
+
+</html>
